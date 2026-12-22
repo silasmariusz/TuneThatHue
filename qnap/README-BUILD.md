@@ -15,7 +15,7 @@ route) is in [`docs/qnap-service.md`](../docs/qnap-service.md).
 qnap/
 ├── qpkg.cfg            QDK package config (name, version, ports, Proxy_Path /TuneThatHue/)
 ├── package_routines    install hooks and PKG_POST_REMOVE
-├── build.sh            chmod + qbuild --7zip
+├── build.sh            writes app/VERSION, chmod + qbuild --7zip
 ├── build_sign.csv      the file QDK signs (tunethathue.sh)
 ├── update-feed.sh      writes and uploads the update feed after a release
 ├── build_ffmpeg.sh     builds the audio-only FFmpeg
