@@ -641,6 +641,25 @@ a.brand:hover{color:var(--read)}
 /* the room selector is part of the running link while Sync is on; it unlocks
    when the light stops */
 select:disabled{opacity:.45;cursor:default}
+
+/* a newer version: a lit key in the header, and the box it opens */
+.upkey{flex:none;padding:4px 10px;border-radius:4px;border:1px solid #8A4A12;cursor:pointer;
+       background:linear-gradient(180deg,#F0A45C,#D9741F);color:#2A1405;white-space:nowrap}
+.upbox{width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;padding:16px;
+       background:linear-gradient(180deg,#2C3236,#1E2226);color:var(--read);
+       border:1px solid #000;border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.7)}
+.upbox::backdrop{background:rgba(0,0,0,.55)}
+.upbox h2{font-family:var(--f-display);font-size:16px;font-weight:600;margin:0 0 8px;color:#E8ECEF}
+.upbox h3{font-family:var(--f-display);font-size:12px;font-weight:600;margin:14px 0 4px;color:#E8ECEF}
+.upbox p{margin:0;overflow-wrap:anywhere}
+#upNotes{white-space:pre-line}
+.uprow{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:16px}
+.uprow a{color:var(--accent)}
+.uprow .key{margin-left:auto}
+@media(max-width:520px){
+  header.has-update{flex-wrap:wrap}
+  .has-update .upkey{order:3;width:100%}
+}
 </style>
 </head>
 <body>
@@ -663,6 +682,7 @@ select:disabled{opacity:.45;cursor:default}
   </svg>
   <h1>TuneThatHue</h1>
   <span class="tagline">Hue VFX Console</span>
+  <button class="upkey" id="upKey" aria-haspopup="dialog" hidden></button>
   <div class="lamps">
     <span class="lamp" id="l-conn">panel</span>
     <span class="lamp" id="l-rx">receiving</span>
@@ -672,6 +692,17 @@ select:disabled{opacity:.45;cursor:default}
 </header>
 
 <div id="hint" role="tooltip"></div>
+
+<dialog class="upbox" id="upBox" aria-labelledby="upTitle">
+  <h2 id="upTitle"></h2>
+  <p id="upText"></p>
+  <h3 id="upNotesHead">What changed</h3>
+  <p id="upNotes"></p>
+  <div class="uprow">
+    <a id="upGet" rel="noreferrer">Download the package</a>
+    <button class="key" id="upClose">Close</button>
+  </div>
+</dialog>
 <main>
   <!-- ── THE LIGHT WALL — the deck display ─────────────────────────── -->
   <section class="module">
@@ -1261,8 +1292,24 @@ setInterval(() => {
 let SCHEMA = [], VALUES = {}, LIGHTS = [], PALETTES = [];
 let latencyMirror = null;   // set while the Debug & tuning row exists
 
+/* The daemon asks for a newer version every 14 days; the page only shows the answer. */
+function reflectUpdate(up){
+  $('upKey').hidden = !up;
+  document.querySelector('header').classList.toggle('has-update', !!up);
+  if (!up) return;
+  $('upKey').textContent = $('upTitle').textContent = `Version ${up.version} is out`;
+  $('upText').textContent = `Version ${up.version} is available; this NAS runs ${up.current}. `
+    + 'Install it with App Center. The settings and the bridge pairing stay.';
+  $('upNotes').textContent = up.notes;
+  $('upNotesHead').hidden = !up.notes;
+  $('upGet').href = up.url;
+}
+$('upKey').onclick = () => $('upBox').showModal();
+$('upClose').onclick = () => $('upBox').close();
+
 async function loadConfig(){
   const c = await (await fetch(API + 'api/config')).json();
+  reflectUpdate(c.update);
   reflectPaired(!!c.paired);
   if (c.host && !ipGet('hostGroup')) ipSet('hostGroup', c.host);
   const sel = $('area'); sel.innerHTML = '';

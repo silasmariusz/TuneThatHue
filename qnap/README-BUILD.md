@@ -15,8 +15,9 @@ route) is in [`docs/qnap-service.md`](../docs/qnap-service.md).
 qnap/
 ├── qpkg.cfg            QDK package config (name, version, ports, Proxy_Path /TuneThatHue/)
 ├── package_routines    install hooks and PKG_POST_REMOVE
-├── build.sh            chmod + qbuild --7zip
+├── build.sh            writes app/VERSION, chmod + qbuild --7zip
 ├── build_sign.csv      the file QDK signs (tunethathue.sh)
+├── update-feed.sh      writes and uploads the update feed after a release
 ├── build_ffmpeg.sh     builds the audio-only FFmpeg
 ├── icons/              TuneThatHue.gif, _80.gif, _gray.gif (PNG data), made by make_icons.py
 └── shared/
@@ -60,7 +61,16 @@ qbuild --verify-code-signing build/TuneThatHue_*.qpkg
 ```
 
 Raise `QPKG_VER` in `qpkg.cfg` for every release. The qnaputilities.com feed sorts versions
-number by number, so 0.9.10 comes after 0.9.9.
+number by number, so 0.9.10 comes after 0.9.9. `build.sh` copies the version into
+`shared/app/VERSION`; the update check compares it and sends it.
+
+## Release
+
+1. Publish the signed package at `pub.qnaputilities.com/tunethathue/download/` and wait until
+   App Center's feed (`https://www.qnaputilities.com/repo.xml`) lists the new version.
+2. Run `qnap/update-feed.sh`, read what it prints, then run `qnap/update-feed.sh --upload`. It
+   writes `tunethathue/latest.json`, the file every installed package reads once in 14 days.
+   The version's bullets in `CHANGELOG.md` become the text under "What changed" on the page.
 
 ## NumPy wheel
 

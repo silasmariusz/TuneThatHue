@@ -4,7 +4,8 @@ TuneThatHue daemon WebUI - a tiny aiohttp browser panel for a headless box.
 Serves a single self-contained page plus a small JSON API:
   GET  /                -> the panel (resources/webui.html)
   GET  /api/status      -> live counters + spectrum (browser computes rates)
-  GET  /api/config      -> current settings + the option lists for the dropdowns
+  GET  /api/config      -> current settings + the option lists for the dropdowns,
+                           and a newer version when one is out
   POST /api/pair        -> {host} run pairing (user presses the bridge button)
   POST /api/settings    -> {mode,brightness,palette} apply live + persist to toml
 
@@ -406,6 +407,8 @@ def create_app(
                 # The area's real lights, so the VFX picker offers them by name instead
                 # of asking for a list of channel numbers.
                 "lights": daemon.lights,
+                # A newer version of the QNAP package, when the last check found one.
+                "update": daemon.update.info() if daemon.update is not None else None,
             }
         )
 

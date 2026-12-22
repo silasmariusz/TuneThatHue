@@ -86,3 +86,26 @@ the author is written "Silas, Mariusz Grzybacz", and DevSpark or devspark.pl app
    is already installed on Macs. A new label would leave the old agent running beside the
    new one, both binding the same ports, and moving an agent across labels needs a Mac to
    test it on. It stays until such a move is built and tested.
+
+## D3 - The QNAP package asks for a newer version once every 14 days (2026-12-22, 0.9.12)
+
+The owner, 2026-12-22: "TuneThatHue raz na 2 tygodnie wystarczy". Up to 0.9.11 the package asked
+nothing: its page never said that a newer version was out, and nobody could tell how many NASes
+run it.
+
+1. **What is asked.** One GET of `tunethathue/latest.json` with the User-Agent
+   `TuneThatHue/<version>`, the way Bucket & Code asks for its own `latest.json`. No identifier
+   is made or sent. The hub counts the addresses that asked.
+2. **Every 14 days, counted from the last answer.** The time is kept in `var/run/update.json`,
+   which outlives restarts, reboots and upgrades. A check at every start would ask more often
+   than the owner ordered: the watchdog alone looks every two minutes whether the daemon has to
+   be started again. When no server can be reached, the daemon tries again after 6 hours.
+3. **The page shows it, App Center installs it.** A key in the header opens what changed and the
+   package's link. There is no setting for it and nothing is downloaded by itself.
+4. **The version is a file in the package** (`app/VERSION`, written by `build.sh`), not a read of
+   `qpkg.conf`: the running code then always reports its own version, also during an upgrade.
+5. **Only the QNAP package.** Docker, Linux, macOS and Windows installs have no `VERSION` file
+   and no state file, so they ask nothing.
+
+What follows for the figures: with one question in 14 days, about half of the running NASes are
+seen in a given week, and a calendar month sees all that ran the whole month.

@@ -3,6 +3,11 @@
 Releases of every platform are on the [releases page](https://github.com/silasmariusz/TuneThatHue/releases).
 This file lists the QNAP package's changes from 0.9.10 on.
 
+## 0.9.12 (2026-12-22)
+
+- The page says when a newer version is out, with what changed and the package's link. The NAS asks once every 14
+  days and sends only the program's name and version (D3).
+
 ## 0.9.11 (2026-10-22)
 
 - TuneThatHue is freeware under the TuneThatHue Freeware Licence 1.0 (`LICENSE`). Releases
