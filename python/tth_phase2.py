@@ -117,6 +117,7 @@ from hue_fx.constants import (
 )
 from hue_fx.strobe_overlay import StrobeSettings
 from ma_config import TomlConfig
+from update_check import FEEDS, UpdateCheck, package_version
 
 VBAN_HDR = struct.Struct("<4sBBBB16sI")
 VBAN_SR_TABLE = [
@@ -267,6 +268,8 @@ class Phase2Daemon:
         self.dlna: Any = None
         # A second output: the same frames, sent to a WLED strip as well as the bridge.
         self.wled: Any = None
+        # The update check, in the QNAP package only.
+        self.update: UpdateCheck | None = None
         # Which input is currently driving. Two sources feeding the engine at once is
         # not "both work" - they re-anchor each other's timeline and the beat tracker
         # never locks, so the lights go dead. First to speak wins; the others are
@@ -823,6 +826,10 @@ async def main() -> None:
     ap.add_argument("--webui-port", type=int, default=8080, help="browser panel port (0 = off)")
     ap.add_argument("--log", type=Path, help="write output to this file instead of the "
                                             "console, for when nothing is watching it")
+    ap.add_argument("--update-state", type=Path,
+                    help="file that remembers the last update check (the QNAP package passes it; "
+                         "without it nothing is asked)")
+    ap.add_argument("--update-feed", help="ask this URL instead of the download server (tests)")
     args = ap.parse_args()
 
     if args.log:
@@ -864,6 +871,15 @@ async def main() -> None:
         result = await daemon.apply_output("hue")
         if not result["ok"]:
             print(f"[hue] could not start output: {result['error']} (continuing; toggle it in the WebUI)")
+
+    # Only the QNAP package has both a version and a state file (D3). Kept in a variable:
+    # asyncio holds only a weak reference to a running task.
+    update_task = None
+    version = package_version()
+    if version and args.update_state:
+        feeds = (args.update_feed,) if args.update_feed else FEEDS
+        daemon.update = UpdateCheck(version, args.update_state, feeds)
+        update_task = asyncio.create_task(daemon.update.run())
 
     webui_runner = None
     if args.webui_port:
@@ -943,6 +959,8 @@ async def main() -> None:
     try:
         await asyncio.gather(daemon.render_loop(), daemon.stats_loop())
     finally:
+        if update_task is not None:
+            update_task.cancel()
         if daemon.sendspin is not None:
             await daemon.sendspin.stop()
         if daemon.snapcast is not None:

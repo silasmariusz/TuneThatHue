@@ -39,6 +39,8 @@
 #     so the two names QuTS hero gives one folder do not matter) and whose command line runs tth_phase2.py.
 #   - the watchdog restarts a daemon that died, and only while the package is installed (Status complete), Enable
 #     is TRUE and the run marker is there. When Enable is not TRUE it removes its own cron line.
+#   - the daemon asks the download server for a newer version once every 14 days; var/run/update.json holds the time
+#     and the answer, so a restart or an upgrade asks nothing (app/python/update_check.py).
 #   - QTS starts package scripts with umask 0000. The script works with umask 077 and closes config/ (it holds the
 #     paired bridge's keys) and var/ at every start.
 #
@@ -224,7 +226,8 @@ start_daemon() {
 		exec </dev/null >>"$LOG" 2>&1
 		# -u: unbuffered, so the log is current when someone reads it
 		"$_py" -u "$APP/python/tth_phase2.py" --output none --config "$CONF" \
-			--port "$VBAN_PORT" --webui-port "$_port" &
+			--port "$VBAN_PORT" --webui-port "$_port" \
+			--update-state "$RUN/update.json" &
 		echo $! >"$PIDFILE"
 	) &
 	_i=0
