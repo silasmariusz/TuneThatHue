@@ -98,6 +98,38 @@ moved over the crontab. Under QTS's umask 0000 that left root's crontab writable
 user (0666). `pkg_post_install` and every crontab edit of the script set it back to the
 firmware's 0644 (`chmod go-w`).
 
+## The update check
+
+The daemon asks our download server once every 14 days whether a newer version is out
+(`python/update_check.py`, [D3](decisions.md)). It is one GET of
+`https://pub.nasutils.net/tunethathue/latest.json`; `pub.qnaputilities.com` is asked when the
+first host gives no feed. The User-Agent is `TuneThatHue/<version>`, and the request carries
+nothing else about the NAS: no query, no cookie, no identifier.
+
+```mermaid
+flowchart TD
+    S["the daemon runs"] --> V{"app/VERSION and --update-state are there?<br/>(the QNAP package has both)"}
+    V -- no --> N["asks nothing"]
+    V -- yes --> D{"14 days since the last answer?<br/>(var/run/update.json)"}
+    D -- no --> W["sleep up to an hour"] --> D
+    D -- yes --> A["GET tunethathue/latest.json<br/>pub.nasutils.net, then pub.qnaputilities.com"]
+    A -- "no server reached" --> R["sleep 6 hours"] --> D
+    A -- "a server answered" --> F["write the time and the feed<br/>to var/run/update.json"] --> D
+    F --> P["/api/config: update = the feed's version, notes and link<br/>when it is newer than app/VERSION"]
+    P --> B["the page: a key in the header<br/>opens what changed and the package's link"]
+```
+
+Nothing is downloaded or installed; App Center installs the new version. The state file
+survives a restart, a reboot and an upgrade, so none of them asks again. It keeps what the
+server said, and each `/api/config` compares that with the running version, so the key goes
+away after the upgrade.
+
+The bundled Python verifies the server's certificate. It adds the certificate authorities
+that ship inside its own pip, because a NAS need not have a list where Python looks for one.
+
+`app/VERSION` is written by `qnap/build.sh`. `--update-feed <url>` replaces the two addresses
+for a test.
+
 ## Updates
 
 The package is in two feeds on qnaputilities.com, `repo.xml` (App Center's repository) and
